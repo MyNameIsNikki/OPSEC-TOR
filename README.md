@@ -1,51 +1,119 @@
+<div align="center">
+
 # OPSEC-TOR
 
-Offline-first desktop toolkit for people who take their anonymity seriously. Single warm-dark Tkinter GUI, nine modules, everything local except the explicit network checks.
+**Your anonymity toolbox. One window. Zero telemetry. Nothing leaves your machine.**
 
-## Modules
+[![License: MIT](https://img.shields.io/badge/license-MIT-d4713a?style=flat-square)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-e7dfd1?style=flat-square&logo=python&logoColor=e7dfd1&labelColor=24201b)](https://www.python.org/)
+[![Platform: Windows · Linux · macOS](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-93a268?style=flat-square&labelColor=24201b)](#run-from-source)
+[![Tests: 29 passed](https://img.shields.io/badge/tests-29%20passed-93a268?style=flat-square&labelColor=24201b)](#tests)
+[![No telemetry](https://img.shields.io/badge/telemetry-none-8a8175?style=flat-square&labelColor=24201b)](#privacy-by-design)
 
-| Page | What it does |
-|---|---|
-| Passphrase | Diceware-style passphrases from a 2001-word list with entropy readout. |
-| PGP | Generate RSA keypairs, encrypt/decrypt, sign/verify, inspect keys. |
-| File encryption | XChaCha20-Poly1305 streaming with Argon2id; whole folders via tar. |
-| Metadata | Scan and strip EXIF, PDF info, OOXML/ODF properties, media tags. |
-| Leak check | Tor status, public IP, DNS leak, STUN/UDP exposure, local interfaces. |
-| Tor check | Quick "Am I on Tor?" verdict through the check.torproject.org API. |
-| Secure wipe | Multi-pass random/zero overwrite, recursive wipe, free-space wipe. |
-| Hashes | MD5/SHA-1/SHA-2/SHA-3/BLAKE2b plus verify-against-expected. |
-| Vanity onion | Real v3 Ed25519 onion keys mined for custom prefix/suffix, Tor HS key files. |
+</div>
 
-## Run from source
+![OPSEC-TOR screenshot](docs/screenshot.png)
 
-```
-python -m pip install -r requirements.txt
-python run.pyw
-```
+---
 
-Requires Python 3.10+ (tested on 3.14) with Tk.
+## What this is
 
-## Tests
+OPSEC-TOR is a desktop toolkit for people who move through Tor, darknet markets, investigative work, or just value their privacy. It gathers the boring, error-prone hygiene tasks — key generation, metadata scrubbing, passphrases, leak checks, secure wiping, hashing, vanity onion minting — into one warm, dark, keyboard-friendly window.
 
-```
-python -m pytest -q
-```
+No accounts. No cloud. No background daemon. No crash reporting. Seven of the nine modules run entirely offline; only **Leak check** and **Tor check** touch the network, and only when you press the button.
 
-## Build executable
+**Russian / По-русски:** офлайн-тулкит для анонимности: PGP, шифрование файлов, чистка метаданных, проверка утечек DNS/STUN/IP, генератор парольных фраз, безопасное стирание, хеши, vanity `.onion` и проверка Tor. Всё в одном окне, без телеметрии.
+
+---
+
+## The nine modules
+
+| | Module | What you get |
+|---|---|---|
+| 🔑 | **Passphrase** | Diceware-style phrases from a built-in 2001-word list, live entropy in bits, optional numbers/symbols/capitals. Cryptographically random. |
+| ✉️ | **OpenPGP** | Generate RSA 2048/3072/4096 keypairs with a passphrase, encrypt/decrypt messages, sign/verify, inspect key metadata. Powered by PGPy. |
+| 🔐 | **File encryption** | XChaCha20-Poly1305 streaming via libsodium secretstream, Argon2id key derivation (128 MB, 3 passes). Encrypt single files or whole folders (tar + encrypt) with progress and `.part` safety. |
+| 🧹 | **Metadata** | Scan and strip EXIF/GPS from images, PDF info + XMP + IDs, OOXML/ODF author & property fields, and media tags via `ffmpeg`. Recursive clearing supported. |
+| 🕵️ | **Leak check** | Tor verdict, public IP, DNS leak probe, STUN/UDP exposure, local interfaces and hostname, system DNS servers — a one-click OPSEC audit report. Honours a SOCKS5 proxy. |
+| 🧅 | **Tor check** | Fast "Am I on Tor?" verdict against `check.torproject.org` with your exit IP. |
+| 🗑️ | **Secure wipe** | Multi-pass overwrite (random → zero → random), file/directory recursive wipe, and free-space wipe. fsync + rename before unlink. |
+| #️⃣ | **Hashes** | MD5, SHA-1, SHA-256/384/512, SHA3-256, BLAKE2b with verify-against-expected and automatic algorithm detection. |
+| 🧅 | **Vanity onion** | Real v3 Ed25519 onion service keys, mined across all CPU cores until the address matches your prefix and/or suffix. Exports `hs_ed25519_secret_key`, `hs_ed25519_public_key`, `hostname`, and a raw seed. |
+
+---
+
+## Quick start
+
+### Windows executable
+
+Grab `dist/OPSEC-TOR.exe` from a build (or build it yourself in one command) and double-click. No install, no console window, ~45 MB.
 
 ```
 python build.py
 ```
 
-Produces `dist/OPSEC-TOR.exe` (one file, no console).
+### From source
 
-## Notes
+```bash
+git clone https://github.com/MyNameIsNikki/OPSEC-TOR.git
+cd OPSEC-TOR
+python -m pip install -r requirements.txt
+python run.pyw          # Windows
+python -m opsec_tor     # any platform
+```
 
-- File encryption format: magic `OPSEC01\0`, 16-byte salt, Argon2id (3 passes, 128 MB), 24-byte nonce, length-prefixed secretstream frames.
-- Vanity mining uses all CPU cores via multiprocessing; 4-char prefix averages ~1.1M attempts.
-- Leak check honours `--proxy socks5h://127.0.0.1:9050` field or `OPSEC_SOCKS_PROXY` env var. Tor check works without a proxy too.
-- Media metadata cleaning shells out to `ffmpeg` if it is on PATH.
+Requires Python 3.10+ (tested on 3.14) with Tkinter. On Debian/Ubuntu: `sudo apt install python3-tk`.
+
+---
+
+## Gallery of the things people ask about
+
+**Vanity onion math** — each additional character multiplies expected work by 32 (alphabet `a-z2-7`). A 3-char prefix averages ~33k attempts (instant), 4 chars ~1.1M (seconds on 8 cores), 5 chars ~35M (a minute or two), 6 chars ~1.1B (hours). The miner reports attempts/second and elapsed time live and is safe to Stop; nothing is written until you press **Save keys…**.
+
+**Encryption container** — `OPSEC01\0` magic, 16-byte random salt, Argon2id-derived key (24-byte random nonce), 64 KiB length-prefixed secretstream frames with authentication tags, final frame tagged `FINAL` so truncation is detectable. Passphrase never leaves memory.
+
+**Metadata reality check** — photos: strip EXIF/XMP/IPTC/ICC/PNG text, keep animation, re-encode at quality 95. PDFs: rebuild clone with cleared document info, cleared XMP and fresh file ID. Office: drop `docProps/*`, normalise zip timestamps to 1980-01-01. Media: `ffmpeg -map_metadata -1 -map_chapters -1 -c copy` when ffmpeg is on PATH.
+
+**Leak check** — measures whether your browser/app traffic actually exits through Tor; probes DNS via `bash.ws` random subdomains, STUN over UDP, and lists every local interface so you can spot a NIC that will betray you.
+
+---
+
+## Privacy by design
+
+- **Offline by default.** Only the two network pages make outbound requests, and only on click.
+- **No accounts, no analytics, no auto-update, no telemetry.**
+- **Standard crypto libraries**: libsodium via PyNaCl, `cryptography`, PGPy, Pillow, pypdf. No homebrew ciphers.
+- **Tests included** — `python -m pytest -q`, 29 passed in ~6s.
+
+---
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+Covers file/folder encryption round-trips and wrong-password rejection, PGP generate/encrypt/decrypt/sign/verify, metadata stripping on JPEG and DOCX, multi-pass wipe, hash verify, vanity onion address derivation and key export, passphrase entropy, and network leak-check helpers.
+
+---
+
+## Roadmap
+
+- [ ] TOTP / one-time-password vault page
+- [ ] YubiKey / FIDO2 support for unlocking encrypted vaults
+- [ ] Tor Browser profile audit (prefs, addons, fingerprint)
+- [ ] QR + paper backup sheets for PGP keys
+- [ ] Steganography page (lossless PNG embed/extract with passphrase)
+- [ ] Linux AppImage + macOS `.app` in CI
+
+Ideas and PRs are welcome. Open an issue or start a discussion.
+
+---
+
+## Disclaimer
+
+OPSEC-TOR is a general-purpose privacy tool. You are responsible for how you use it and for complying with the laws of your jurisdiction. Cryptography is math, not a lawyer.
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
