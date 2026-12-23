@@ -207,6 +207,63 @@ def _cmd_torrc(args) -> int:
     return 0
 
 
+def _cmd_qr(args) -> int:
+    from .core import qr
+    if args.text is not None:
+        text = args.text
+    elif args.file:
+        text = Path(args.file).read_text(encoding="utf-8", errors="replace")
+    elif not sys.stdin.isatty():
+        text = sys.stdin.read()
+    else:
+        print("error: pass --text, --file or pipe text on stdin", file=sys.stderr)
+        return 2
+    if not text.strip():
+        print("error: empty input", file=sys.stderr)
+        return 2
+    try:
+        if args.dir:
+            label = args.label or "OPSEC-TOR paper backup"
+            paths = qr.render_sheet(text, args.dir, prefix=args.prefix, error=args.error,
+                                    box_size=args.box_size, label=label)
+            for path in paths:
+                print(path)
+        else:
+            single = qr.split_payload(text, error=args.error)
+            if len(single) > 1 and not args.first_page:
+                print(f"note: payload needs {len(single)} QR frames; writing frame 1 only (use --dir for all, or --first-page to silence)",
+                      file=sys.stderr)
+            out = args.out or f"{args.prefix}.png"
+            print(qr.render_png(single[0], out, error=args.error, box_size=args.box_size))
+    except (qr.QrError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def _cmd_audit(args) -> int:
+    import json
+
+    from .core import audit
+    result = audit.run_audit(profile=args.profile, browser_root=args.root)
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0 if not result["errors"] else 1
+    print(f"profiles found: {len(result['profiles'])}")
+    for p in result["profiles"]:
+        print(f"  {p}")
+    if result["profile"]:
+        print(f"auditing: {result['profile']}  (prefs: {result.get('prefs_count', 0)})")
+        for f in result["findings"]:
+            print(f"[{f['severity']:>4}] {f['title']} — {f['detail']}  (value={f['value']}, expected={f['expected']})")
+        print(f"profile score: {result['score']}%")
+    for f in result["system"]:
+        print(f"[{f['severity']:>4}] {f['title']} — {f['detail']}  (value={f['value']})")
+    for err in result["errors"]:
+        print(f"error: {err}", file=sys.stderr)
+    return 0 if result["profile"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="opsec-tor", description="OPSEC-TOR command line")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -278,6 +335,24 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--platform", default="nftables", choices=["nftables", "ufw", "windows", "pf"])
     p.add_argument("-o", "--out", help="write to a file instead of stdout")
     p.set_defaults(func=_cmd_torrc)
+
+    p = sub.add_parser("qr", help="render text/keys as paper-backup QR PNG sheets")
+    p.add_argument("--text")
+    p.add_argument("--file")
+    p.add_argument("-o", "--out", help="output PNG for a single-frame payload")
+    p.add_argument("-d", "--dir", help="output directory; writes one PNG per frame")
+    p.add_argument("--prefix", default="backup")
+    p.add_argument("--label", default="")
+    p.add_argument("--error", default="m", choices=["l", "m", "q", "h"])
+    p.add_argument("--box-size", type=int, default=8)
+    p.add_argument("--first-page", action="store_true")
+    p.set_defaults(func=_cmd_qr)
+
+    p = sub.add_parser("audit", help="offline OPSEC audit of a Tor Browser profile and local host")
+    p.add_argument("--profile", help="path to a profile dir or prefs.js")
+    p.add_argument("--root", help="root directory to search for Tor Browser profiles")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_cmd_audit)
     return parser
 
 

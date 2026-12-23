@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from .. import theme as T
 from ..widgets import Page, field, text_area
 from ...core import pgp as pp
+from ...core import qr as qrlib
 from ...compat import ensure_imghdr
 from ... import __version__
 
@@ -53,7 +54,8 @@ class PgpPage(Page):
         ttk.Button(acts, text="Save private key…", command=lambda: self._save(tab, self.priv_out, "private.asc")).pack(side="left", padx=(10, 0))
         ttk.Button(acts, text="Save public key…", command=lambda: self._save(tab, self.pub_out, "public.asc")).pack(side="left", padx=(6, 0))
         ttk.Button(acts, text="Inspect key", command=self.inspect).pack(side="left", padx=(10, 0))
-        self.pb = ttk.Progressbar(acts, mode="indeterminate", length=140)
+        ttk.Button(acts, text="QR paper backup…", command=self.qr_backup).pack(side="left", padx=(10, 0))
+        self.pb = ttk.Progressbar(acts, mode="indeterminate", length=110)
         self.pb.pack(side="left", padx=(14, 0))
 
         self.priv_out = text_area(tab, height=7, mono=True, wrap="none")
@@ -119,6 +121,45 @@ class PgpPage(Page):
                 v = ", ".join(str(x) for x in v)
             lines.append(f"{k}: {v}")
         self.status(" | ".join(lines), "moss")
+
+    def qr_backup(self):
+        pub = self.pub_out.get("1.0", "end").strip()
+        priv = self.priv_out.get("1.0", "end").strip()
+        if not pub and not priv:
+            self.status("Generate a keypair or paste an armored key first.", "ember")
+            return
+        if priv and not pub:
+            if not messagebox.askyesno("Private key backup",
+                                       "Only a private key is present. Print its QR sheets as an encrypted/offline backup?",
+                                       parent=self):
+                return
+        target = filedialog.askdirectory(parent=self, title="Folder for QR backup sheets")
+        if not target:
+            return
+        if pub:
+            data, kind, label = pub, "public", "OPSEC-TOR PGP public key"
+        else:
+            data, kind, label = priv, "private", "OPSEC-TOR PGP PRIVATE key"
+        if self.busy:
+            return
+        self.busy = True
+        self.pb.start(12)
+        self.status(f"Rendering QR sheets for {kind} key…", "ember")
+
+        def work():
+            return qrlib.render_sheet(data + "\n", target, prefix=f"pgp-{kind}", error="m", label=label)
+
+        def done(paths):
+            self.busy = False
+            self.pb.stop()
+            self.status(f"Wrote {len(paths)} QR sheet(s) to {target} — print and store offline.", "moss")
+
+        def fail(exc):
+            self.busy = False
+            self.pb.stop()
+            self.status(str(exc), "ember")
+
+        self.runner.run(work, done, fail)
 
     # ------------------------------------------------------------ crypto tab
     def _tab_crypt(self):

@@ -5,3 +5,4 @@ Pillow>=10
 pypdf>=4
 requests>=2.31
 PySocks>=1.7
+qrcode>=7.4

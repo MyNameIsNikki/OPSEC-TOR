@@ -2,6 +2,14 @@
 
 All notable changes to OPSEC-TOR. Format loosely follows Keep a Changelog; versions follow SemVer.
 
+## [1.2.0] - 2026-12-23
+
+### Added
+- **OPSEC audit page** (GUI + CLI `audit`): offline, read-only audit of a Tor Browser `prefs.js` — WebRTC, remote DNS, DNS prefetch, JavaScript, WebGL, RFP, private mode, sandbox level, referrer policy, extensions, custom homepage, auto-save downloads — with a 0-100% profile score, host hygiene notes (hostname, system DNS, proxy env, local IP) and JSON export. Auto-detects profiles in common install locations.
+- **QR paper backup** (PGP page button + CLI `qr`): splits any armored key (public or private) or arbitrary text into `OPSEC1|i|n|data` frames, renders numbered PNG sheets sized to fit QR version 40, and reassembles frames back to text. `qr.render_sheet`, `qr.split_payload`, `qr.reassemble`.
+- **CI:** Linux ELF binary and macOS `.app` (zipped) build jobs alongside Windows `.exe`; all three attach to GitHub Releases.
+- Tests for QR framing/round-trip/rendering and the Tor Browser prefs audit (60 total).
+
 ## [1.1.0] - 2026-12-23
 
 ### Added
