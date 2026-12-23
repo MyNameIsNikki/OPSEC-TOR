@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-d4713a?style=flat-square)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-e7dfd1?style=flat-square&logo=python&logoColor=e7dfd1&labelColor=24201b)](https://www.python.org/)
 [![Platform: Windows · Linux · macOS](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-93a268?style=flat-square&labelColor=24201b)](#run-from-source)
-[![Tests: 34 passed](https://img.shields.io/badge/tests-34%20passed-93a268?style=flat-square&labelColor=24201b)](#tests)
+[![Tests: 34 passed](https://img.shields.io/badge/tests-49%20passed-93a268?style=flat-square&labelColor=24201b)](#tests)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-8a8175?style=flat-square&labelColor=24201b)](#privacy-by-design)
 
 </div>
@@ -20,17 +20,17 @@
 
 OPSEC-TOR is a desktop toolkit for people who move through Tor, darknet markets, investigative work, or just value their privacy. It gathers the boring, error-prone hygiene tasks — key generation, metadata scrubbing, passphrases, leak checks, secure wiping, hashing, vanity onion minting — into one warm, dark, keyboard-friendly window.
 
-No accounts. No cloud. No background daemon. No crash reporting. Nine of the eleven modules run entirely offline; only **Leak check** and **Tor check** touch the network, and only when you press the button. Every module is also available from a scriptable CLI.
+No accounts. No cloud. No background daemon. No crash reporting. Eleven of the twelve modules run entirely offline; only **Leak check**, **Tor check**, and the optional breach check on the Passphrase page touch the network, and only when you press the button. Every module is also available from a scriptable CLI.
 
 **Russian / По-русски:** офлайн-тулкит для анонимности: PGP, шифрование файлов, чистка метаданных, проверка утечек DNS/STUN/IP, генератор парольных фраз, безопасное стирание, хеши, vanity `.onion` и проверка Tor. Всё в одном окне, без телеметрии.
 
 ---
 
-## The eleven modules
+## The twelve modules
 
 | | Module | What you get |
 |---|---|---|
-| 🔑 | **Passphrase** | Diceware-style phrases from a built-in 2001-word list, live entropy in bits, optional numbers/symbols/capitals. Cryptographically random. |
+| 🔑 | **Passphrase** | Diceware-style phrases from a built-in 2001-word list, live entropy in bits, optional numbers/symbols/capitals. Cryptographically random. Clipboard auto-clears after 30 seconds; optional k-anonymity breach check sends only a 5-char SHA-1 prefix. |
 | 🗄️ | **Vault & TOTP** | Local encrypted store (XChaCha20 + Argon2id) for passwords, notes and seed phrases, with a built-in RFC 6238 TOTP generator, live countdown bar, secret generator and `otpauth://` export. |
 | ✉️ | **OpenPGP** | Generate RSA 2048/3072/4096 keypairs with a passphrase, encrypt/decrypt messages, sign/verify, inspect key metadata. Powered by PGPy. |
 | 🔐 | **File encryption** | XChaCha20-Poly1305 streaming via libsodium secretstream, Argon2id key derivation (128 MB, 3 passes). Encrypt single files or whole folders (tar + encrypt) with progress and `.part` safety. |
@@ -38,6 +38,7 @@ No accounts. No cloud. No background daemon. No crash reporting. Nine of the ele
 | 🧹 | **Metadata** | Scan and strip EXIF/GPS from images, PDF info + XMP + IDs, OOXML/ODF author & property fields, and media tags via `ffmpeg`. Recursive clearing supported. |
 | 🕵️ | **Leak check** | Tor verdict, public IP, DNS leak probe, STUN/UDP exposure, local interfaces and hostname, system DNS servers — a one-click OPSEC audit report. Honours a SOCKS5 proxy. |
 | 🧅 | **Tor check** | Fast "Am I on Tor?" verdict against `check.torproject.org` with your exit IP. |
+| 🛡️ | **Hardening** | Generates a hardened `torrc` fragment (country-limited exits, IPv6 off, stream isolation, bridges), a `proxychains.conf` with remote DNS, and a deny-by-default kill-switch ruleset for nftables, ufw, Windows Firewall or macOS pf. Text only — nothing is applied automatically. |
 | 🗑️ | **Secure wipe** | Multi-pass overwrite (random → zero → random), file/directory recursive wipe, and free-space wipe. fsync + rename before unlink. |
 | #️⃣ | **Hashes** | MD5, SHA-1, SHA-256/384/512, SHA3-256, BLAKE2b with verify-against-expected and automatic algorithm detection. |
 | 🧅 | **Vanity onion** | Real v3 Ed25519 onion service keys, mined across all CPU cores until the address matches your prefix and/or suffix. Exports `hs_ed25519_secret_key`, `hs_ed25519_public_key`, `hostname`, and a raw seed. |
@@ -55,6 +56,7 @@ No accounts. No cloud. No background daemon. No crash reporting. Nine of the ele
 | Metadata scrub (images/PDF/Office/media) | ✅ | ❌ | ❌ | ❌ | ⚠️ images only |
 | DNS / STUN / WebRTC leak audit | ✅ | ❌ | ✅ Linux-only | ✅ | ❌ |
 | Steganography | ✅ | ❌ | ❌ | ❌ | ❌ |
+| torrc / proxychains / kill-switch generator | ✅ | ❌ | ✅ partial | ✅ routing only | ❌ |
 | Secure wipe + hashes | ✅ | ❌ | ❌ | ⚠️ cleanup | ❌ |
 | Offline by default | ✅ | ✅ | ⚠️ | ⚠️ | ✅ |
 | CLI mode | ✅ | ✅ | ✅ | ✅ | ❌ |
@@ -98,6 +100,10 @@ python -m opsec_tor scrub photo.jpg
 python -m opsec_tor wipe old-keys.txt --yes
 python -m opsec_tor totp --secret JBSWY3DPEHPK3PXP
 python -m opsec_tor vanity myname -w 8 --secret-out hs_ed25519_secret_key
+python -m opsec_tor hibp --password 'correct horse battery staple'
+python -m opsec_tor torrc torrc --bridges "obfs4 1.2.3.4:443 ABCD cert=... iat-mode=0" -o torrc-opsec.conf
+python -m opsec_tor torrc proxychains --chain strict -o proxychains.conf
+python -m opsec_tor torrc firewall --platform nftables -o opsec-killswitch.nft
 ```
 
 ---
@@ -119,7 +125,7 @@ python -m opsec_tor vanity myname -w 8 --secret-out hs_ed25519_secret_key
 - **Offline by default.** Only the two network pages make outbound requests, and only on click.
 - **No accounts, no analytics, no auto-update, no telemetry.**
 - **Standard crypto libraries**: libsodium via PyNaCl, `cryptography`, PGPy, Pillow, pypdf. No homebrew ciphers.
-- **Tests included** — `python -m pytest -q`, 34 passed in ~16s.
+- **Tests included** — `python -m pytest -q`, 49 passed in ~16s.
 
 ---
 
@@ -140,6 +146,8 @@ Covers file/folder encryption round-trips and wrong-password rejection, PGP gene
 - [ ] Tor Browser profile audit (prefs, addons, fingerprint)
 - [ ] QR + paper backup sheets for PGP keys
 - [x] Steganography page (lossless PNG embed/extract with passphrase)
+- [x] HIBP k-anonymity breach check, clipboard auto-clear, live mining ETA
+- [x] Hardening page: torrc, proxychains and kill-switch generators
 - [ ] Linux AppImage + macOS `.app` in CI
 
 Ideas and PRs are welcome. Open an issue or start a discussion.

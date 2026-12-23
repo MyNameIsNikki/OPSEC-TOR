@@ -20,6 +20,7 @@ from .ui.pages.vanity_page import VanityPage
 from .ui.pages.tor_check_page import TorCheckPage
 from .ui.pages.vault_page import VaultPage
 from .ui.pages.stego_page import StegoPage
+from .ui.pages.hardening_page import HardeningPage
 
 ensure_imghdr()
 
@@ -32,6 +33,7 @@ PAGES = [
     ("metadata", "Metadata", "scrub"),
     ("leaks", "Leak check", "exposure"),
     ("torb", "Tor check", "exit"),
+    ("hardening", "Hardening", "config"),
     ("wipe", "Secure wipe", "erase"),
     ("hashes", "Hashes", "verify"),
     ("vanity", "Vanity onion", "mint"),
@@ -46,6 +48,7 @@ PAGE_CLASSES = {
     "metadata": MetadataPage,
     "leaks": LeakCheckPage,
     "torb": TorCheckPage,
+    "hardening": HardeningPage,
     "wipe": WipePage,
     "hashes": HashesPage,
     "vanity": VanityPage,

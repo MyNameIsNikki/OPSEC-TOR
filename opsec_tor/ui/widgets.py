@@ -42,6 +42,31 @@ def rule(parent) -> tk.Frame:
     return f
 
 
+def copy_autoclear(widget, text, seconds: int = 30):
+    """Copy text to the clipboard and clear it again after `seconds` if unchanged."""
+    top = widget.winfo_toplevel()
+    prev = getattr(top, "_clip_after", None)
+    if prev:
+        try:
+            top.after_cancel(prev)
+        except tk.TclError:
+            pass
+    top.clipboard_clear()
+    top.clipboard_append(text)
+    top.update_idletasks()
+
+    def _clear():
+        try:
+            if top.clipboard_get() == text:
+                top.clipboard_clear()
+                top.update_idletasks()
+        except tk.TclError:
+            pass
+        top._clip_after = None
+
+    top._clip_after = top.after(max(5, int(seconds)) * 1000, _clear)
+
+
 class PathRow(ttk.Frame):
     """Entry + Browse button for a file or folder path."""
 

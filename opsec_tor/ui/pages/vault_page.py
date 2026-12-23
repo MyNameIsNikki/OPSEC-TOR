@@ -6,7 +6,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 from .. import theme as T
-from ..widgets import Page, PathRow, field, text_area
+from ..widgets import Page, PathRow, copy_autoclear, field, text_area
 from ...core import totp
 from ...core import vault as vv
 
@@ -197,9 +197,8 @@ class VaultPage(Page):
                 return
         else:
             value = e.secret
-        self.clipboard_clear()
-        self.clipboard_append(value)
-        self.status("Copied to clipboard.", "moss")
+        copy_autoclear(self, value, seconds=30)
+        self.status("Copied to clipboard. It clears automatically in 30 seconds.", "moss")
 
     def delete_entry(self):
         e = self._selected()

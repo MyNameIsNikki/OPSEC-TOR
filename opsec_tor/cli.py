@@ -166,6 +166,47 @@ def _cmd_vanity(args) -> int:
     return 0
 
 
+def _cmd_hibp(args) -> int:
+    from .core import hibp
+    pw = args.password if args.password is not None else getpass.getpass("Password to check: ")
+    if not pw:
+        print("error: empty password", file=sys.stderr)
+        return 2
+    try:
+        res = hibp.check_password(pw, proxy=args.proxy or None)
+    except hibp.HibpError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(f"sha1 prefix: {res['prefix']}")
+    print(f"count: {res['count']}")
+    print(hibp.exposure_label(res["count"]))
+    return 0 if not res["pwned"] else 1
+
+
+def _cmd_torrc(args) -> int:
+    from .core import torrc
+    try:
+        if args.kind == "torrc":
+            bridges = [line.strip() for line in (args.bridges or "").split(";") if line.strip()]
+            text = torrc.build_torrc(torrc.TorrcOptions(
+                socks_port=args.socks_port, control_port=args.control_port,
+                use_bridges=bool(bridges), bridges=bridges, log_level=args.log_level,
+                strict_exit=not args.no_strict_exit, disable_ipv6=not args.allow_ipv6))
+        elif args.kind == "proxychains":
+            text = torrc.build_proxychains(args.chain, args.socks_port)
+        else:
+            text = torrc.build_firewall_rules(args.platform, args.socks_port)
+    except (torrc.TorrcError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"wrote {args.out}")
+    else:
+        print(text)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="opsec-tor", description="OPSEC-TOR command line")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -219,6 +260,24 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-t", "--timeout", type=float, default=0)
     p.add_argument("--secret-out", help="write hs_ed25519_secret_key to this path")
     p.set_defaults(func=_cmd_vanity)
+
+    p = sub.add_parser("hibp", help="k-anonymity breach check for a password (only SHA-1 prefix5 sent)")
+    p.add_argument("--password", help="password to check (prompted if omitted)")
+    p.add_argument("--proxy", help="optional HTTP/SOCKS proxy URL")
+    p.set_defaults(func=_cmd_hibp)
+
+    p = sub.add_parser("torrc", help="generate hardened torrc / proxychains / kill-switch config")
+    p.add_argument("kind", choices=["torrc", "proxychains", "firewall"])
+    p.add_argument("--socks-port", type=int, default=9050)
+    p.add_argument("--control-port", type=int, default=9051)
+    p.add_argument("--log-level", default="notice")
+    p.add_argument("--bridges", default="", help="semicolon-separated bridge lines")
+    p.add_argument("--no-strict-exit", action="store_true")
+    p.add_argument("--allow-ipv6", action="store_true")
+    p.add_argument("--chain", default="strict", choices=["strict", "dynamic", "random"])
+    p.add_argument("--platform", default="nftables", choices=["nftables", "ufw", "windows", "pf"])
+    p.add_argument("-o", "--out", help="write to a file instead of stdout")
+    p.set_defaults(func=_cmd_torrc)
     return parser
 
 

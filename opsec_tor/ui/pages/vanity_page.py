@@ -10,6 +10,7 @@ from tkinter import filedialog, ttk
 from .. import theme as T
 from ..widgets import Page, field, text_area
 from ...core import vanity as vv
+from ...core.torrc import format_eta
 
 
 class VanityPage(Page):
@@ -77,7 +78,10 @@ class VanityPage(Page):
 
         def progress(attempts, elapsed):
             rate = attempts / elapsed if elapsed > 0 else 0
-            self.runner.ui(self.status, f"{attempts:,} attempts · {elapsed:.1f}s · {rate:,.0f} keys/s", "dim")
+            eta = ""
+            if rate > 0 and expected > attempts:
+                eta = f" | ETA ~{format_eta((expected - attempts) / rate)}"
+            self.runner.ui(self.status, f"{attempts:,} attempts | {elapsed:.1f}s | {rate:,.0f} keys/s{eta}", "dim")
 
         def work():
             return vv.mine(prefix, suffix, workers=workers, progress=progress,
