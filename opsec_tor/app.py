@@ -18,13 +18,17 @@ from .ui.pages.wipe_page import WipePage
 from .ui.pages.hashes_page import HashesPage
 from .ui.pages.vanity_page import VanityPage
 from .ui.pages.tor_check_page import TorCheckPage
+from .ui.pages.vault_page import VaultPage
+from .ui.pages.stego_page import StegoPage
 
 ensure_imghdr()
 
 PAGES = [
     ("passphrase", "Passphrase", "phrases"),
+    ("vault", "Vault & TOTP", "secrets"),
     ("pgp", "OpenPGP", "keys"),
     ("crypto", "File encryption", "sealing"),
+    ("stego", "Steganography", "hide"),
     ("metadata", "Metadata", "scrub"),
     ("leaks", "Leak check", "exposure"),
     ("torb", "Tor check", "exit"),
@@ -35,8 +39,10 @@ PAGES = [
 
 PAGE_CLASSES = {
     "passphrase": PassphrasePage,
+    "vault": VaultPage,
     "pgp": PgpPage,
     "crypto": CryptoPage,
+    "stego": StegoPage,
     "metadata": MetadataPage,
     "leaks": LeakCheckPage,
     "torb": TorCheckPage,
