@@ -22,6 +22,7 @@ from .ui.pages.vault_page import VaultPage
 from .ui.pages.stego_page import StegoPage
 from .ui.pages.hardening_page import HardeningPage
 from .ui.pages.audit_page import AuditPage
+from .ui.pages.backup_page import BackupPage
 
 ensure_imghdr()
 
@@ -36,6 +37,7 @@ PAGES = [
     ("torb", "Tor check", "exit"),
     ("hardening", "Hardening", "config"),
     ("audit", "Audit", "shield"),
+    ("backup", "Paper backup", "shards"),
     ("wipe", "Secure wipe", "erase"),
     ("hashes", "Hashes", "verify"),
     ("vanity", "Vanity onion", "mint"),
@@ -52,6 +54,7 @@ PAGE_CLASSES = {
     "torb": TorCheckPage,
     "hardening": HardeningPage,
     "audit": AuditPage,
+    "backup": BackupPage,
     "wipe": WipePage,
     "hashes": HashesPage,
     "vanity": VanityPage,

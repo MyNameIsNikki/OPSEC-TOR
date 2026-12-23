@@ -264,6 +264,51 @@ def _cmd_audit(args) -> int:
     return 0 if result["profile"] else 1
 
 
+def _cmd_shamir(args) -> int:
+    from .core import qr, shamir
+
+    def read_input() -> str | None:
+        if args.text is not None:
+            return args.text
+        if args.file:
+            return Path(args.file).read_text(encoding="utf-8", errors="replace")
+        if not sys.stdin.isatty():
+            return sys.stdin.read()
+        return None
+
+    data = read_input()
+    if not data or not data.strip():
+        print("error: pass --text, --file or pipe text on stdin", file=sys.stderr)
+        return 2
+    try:
+        if args.combine:
+            chunks = ["OPSEC-SHARE|" + c.strip() for c in data.replace("\r", "\n").replace("\n", " ").split("OPSEC-SHARE|") if c.strip()]
+            secret = shamir.recover_text(chunks)
+            if args.out:
+                Path(args.out).write_text(secret, encoding="utf-8")
+                print(f"recovered {len(secret)} characters -> {args.out}")
+            else:
+                print(secret)
+            return 0
+        shares = shamir.split_text(data, args.threshold, args.total)
+        if args.out:
+            Path(args.out).write_text("\n\n".join(shares) + "\n", encoding="utf-8")
+            print(f"wrote {len(shares)} shares -> {args.out}")
+        else:
+            for s in shares:
+                print(s)
+                print()
+        if args.qr_dir:
+            for i, share in enumerate(shares, 1):
+                label = f"OPSEC-TOR share {i} of {len(shares)} - threshold {args.threshold}"
+                for path in qr.render_sheet(share + "\n", args.qr_dir, prefix=f"{args.prefix}-{i:02d}", error="m", label=label):
+                    print(f"qr: {path}", file=sys.stderr)
+        return 0
+    except (shamir.ShamirError, qr.QrError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="opsec-tor", description="OPSEC-TOR command line")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -353,6 +398,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", help="root directory to search for Tor Browser profiles")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=_cmd_audit)
+
+    p = sub.add_parser("shamir", help="split a secret into Shamir shares (optionally as QR sheets) or combine shares")
+    p.add_argument("--text", help="secret text to split")
+    p.add_argument("--file", help="read secret from file (split) or shares from file (--combine)")
+    p.add_argument("-t", "--threshold", type=int, default=3)
+    p.add_argument("-n", "--total", type=int, default=5)
+    p.add_argument("--qr", dest="qr_dir", help="also render one QR sheet per share into this directory")
+    p.add_argument("--prefix", default="share")
+    p.add_argument("--combine", action="store_true", help="recover the secret from shares instead of splitting")
+    p.add_argument("-o", "--out", help="write shares (split) or recovered secret (--combine) to a file")
+    p.set_defaults(func=_cmd_shamir)
     return parser
 
 

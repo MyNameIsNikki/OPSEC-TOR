@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-d4713a?style=flat-square)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-e7dfd1?style=flat-square&logo=python&logoColor=e7dfd1&labelColor=24201b)](https://www.python.org/)
 [![Platform: Windows · Linux · macOS](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-93a268?style=flat-square&labelColor=24201b)](#run-from-source)
-[![Tests: 34 passed](https://img.shields.io/badge/tests-60%20passed-93a268?style=flat-square&labelColor=24201b)](#tests)
+[![Tests: 34 passed](https://img.shields.io/badge/tests-68%20passed-93a268?style=flat-square&labelColor=24201b)](#tests)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-8a8175?style=flat-square&labelColor=24201b)](#privacy-by-design)
 
 </div>
@@ -20,13 +20,13 @@
 
 OPSEC-TOR is a desktop toolkit for people who move through Tor, darknet markets, investigative work, or just value their privacy. It gathers the boring, error-prone hygiene tasks — key generation, metadata scrubbing, passphrases, leak checks, secure wiping, hashing, vanity onion minting — into one warm, dark, keyboard-friendly window.
 
-No accounts. No cloud. No background daemon. No crash reporting. Twelve of the thirteen modules run entirely offline; only **Leak check**, **Tor check**, and the optional breach check on the Passphrase page touch the network, and only when you press the button. Every module is also available from a scriptable CLI.
+No accounts. No cloud. No background daemon. No crash reporting. Thirteen of the fourteen modules run entirely offline; only **Leak check**, **Tor check**, and the optional breach check on the Passphrase page touch the network, and only when you press the button. Every module is also available from a scriptable CLI.
 
 **Russian / По-русски:** офлайн-тулкит для анонимности: PGP, шифрование файлов, чистка метаданных, проверка утечек DNS/STUN/IP, генератор парольных фраз, безопасное стирание, хеши, vanity `.onion` и проверка Tor. Всё в одном окне, без телеметрии.
 
 ---
 
-## The thirteen modules
+## The fourteen modules
 
 | | Module | What you get |
 |---|---|---|
@@ -40,6 +40,7 @@ No accounts. No cloud. No background daemon. No crash reporting. Twelve of the t
 | 🧅 | **Tor check** | Fast "Am I on Tor?" verdict against `check.torproject.org` with your exit IP. |
 | 🛡️ | **Hardening** | Generates a hardened `torrc` fragment (country-limited exits, IPv6 off, stream isolation, bridges), a `proxychains.conf` with remote DNS, and a deny-by-default kill-switch ruleset for nftables, ufw, Windows Firewall or macOS pf. Text only — nothing is applied automatically. |
 | **OPSEC audit** | Offline read-only audit of a Tor Browser profile (`prefs.js`): WebRTC, remote DNS, JS, WebGL, RFP, private mode, sandbox level, extensions, custom homepage, download dir — scored 0-100% — plus local host hygiene notes (hostname, DNS, proxy env, local IP). Exports JSON. |
+| 🧩 | **Paper backup** | Shamir secret sharing over GF(256): split a seed phrase, recovery key or note into `OPSEC-SHARE` shares with any threshold `k of n`, rendered as printable QR sheets (or text files). Checksum on every share, duplicate/mixed-split detection, paste shares to recover. |
 | 🗑️ | **Secure wipe** | Multi-pass overwrite (random → zero → random), file/directory recursive wipe, and free-space wipe. fsync + rename before unlink. |
 | #️⃣ | **Hashes** | MD5, SHA-1, SHA-256/384/512, SHA3-256, BLAKE2b with verify-against-expected and automatic algorithm detection. |
 | 🧅 | **Vanity onion** | Real v3 Ed25519 onion service keys, mined across all CPU cores until the address matches your prefix and/or suffix. Exports `hs_ed25519_secret_key`, `hs_ed25519_public_key`, `hostname`, and a raw seed. |
@@ -107,6 +108,11 @@ python -m opsec_tor torrc proxychains --chain strict -o proxychains.conf
 python -m opsec_tor torrc firewall --platform nftables -o opsec-killswitch.nft
 python -m opsec_tor audit --profile "$HOME/Tor Browser/Browser/TorBrowser/Data/Browser/profile.default" --json
 python -m opsec_tor qr --file public.asc --dir ./paper-backup --label "PGP public key"
+
+# split a seed phrase 3-of-5 as printable QR share sheets, then recover
+python -m opsec_tor shamir --text "witch collapse practice feed shame open despair creek road again sister" -t 3 -n 5 --qr ./shares
+cat share-01*.png  # print any 3 sheets; paste their share lines below
+python -m opsec_tor shamir --combine --file three-shares.txt
 ```
 
 ---
@@ -138,7 +144,7 @@ python -m opsec_tor qr --file public.asc --dir ./paper-backup --label "PGP publi
 python -m pytest -q
 ```
 
-Covers file/folder encryption round-trips and wrong-password rejection, PGP generate/encrypt/decrypt/sign/verify, metadata stripping on JPEG and DOCX, multi-pass wipe, hash verify, vanity onion address derivation and key export, passphrase entropy, vault save/load, RFC 6238 TOTP vectors, LSB steganography round-trip, QR paper-backup split/reassemble and PNG rendering, Tor Browser prefs audit scoring, and network leak-check helpers.
+Covers file/folder encryption round-trips and wrong-password rejection, PGP generate/encrypt/decrypt/sign/verify, metadata stripping on JPEG and DOCX, multi-pass wipe, hash verify, vanity onion address derivation and key export, passphrase entropy, vault save/load, RFC 6238 TOTP vectors, LSB steganography round-trip, QR paper-backup split/reassemble and PNG rendering, Shamir split/recover/tamper/mixed-split handling, Tor Browser prefs audit scoring, and network leak-check helpers.
 
 ---
 
@@ -148,6 +154,7 @@ Covers file/folder encryption round-trips and wrong-password rejection, PGP gene
 - [ ] YubiKey / FIDO2 support for unlocking encrypted vaults
 - [x] Tor Browser profile audit (prefs, addons, fingerprint)
 - [x] QR + paper backup sheets for PGP keys
+- [x] Shamir secret sharing with threshold QR shares (Paper backup page + `shamir` CLI)
 - [x] Steganography page (lossless PNG embed/extract with passphrase)
 - [x] HIBP k-anonymity breach check, clipboard auto-clear, live mining ETA
 - [x] Hardening page: torrc, proxychains and kill-switch generators
